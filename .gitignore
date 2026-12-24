@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Archivos temporales de video y audio
+workspace/
+*.wav
+*.mp4
+*.mp3
