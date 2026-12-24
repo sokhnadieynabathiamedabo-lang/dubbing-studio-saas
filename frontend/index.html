@@ -2,122 +2,247 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Dubbing Studio SaaS - Editor Multipista</title>
+  <title>Dubbing Studio SaaS - Voice Bank</title>
   <script src="https://tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen p-6">
   <div class="max-w-6xl mx-auto">
-    <header class="flex justify-between items-center border-b border-slate-800 pb-4 mb-6">
-      <h1 class="text-2xl font-bold text-indigo-400">🎙️ Dubbing Studio SaaS</h1>
-      <input id="apiUrl" type="text" value="http://localhost:8000" placeholder="URL del Backend GPU (Kaggle/Colab/Ngrok)"
-        class="bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm w-80" />
+    <header class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-4 mb-6 gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-indigo-400">🎙️ Dubbing Studio SaaS</h1>
+        <p class="text-xs text-slate-400">Banco de Voces por Serie + Clonación Expresiva</p>
+      </div>
+      <div class="flex gap-2 items-center">
+        <input id="apiUrl" type="text" value="http://localhost:8000" placeholder="URL Backend GPU"
+          class="bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm w-72" />
+        <button onclick="cargarBancos()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded text-sm">🔄 Conectar</button>
+      </div>
     </header>
 
-    <!-- Panel de subida -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Video (MP4/MKV)</label>
-        <input id="videoFile" type="file" accept="video/*" class="text-sm text-slate-300" />
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">HuggingFace Token (Gratis)</label>
-        <input id="hfToken" type="password" placeholder="hf_xxxxxxxx..." class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Idioma Original</label>
-        <select id="idiomaOrigen" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm">
-          <option value="ja">Japonés (Anime)</option>
-          <option value="en">Inglés</option>
-          <option value="ko">Coreano</option>
-        </select>
-      </div>
-      <button onclick="iniciarProyecto()" id="btnProcesar"
-        class="bg-indigo-600 hover:bg-indigo-500 font-semibold py-2 px-4 rounded-lg transition">
-        🚀 Analizar y Doblar
+    <div class="flex gap-3 mb-6">
+      <button onclick="cambiarTab('banco')" id="tabBanco" class="bg-indigo-600 px-4 py-2 rounded-lg text-sm font-semibold">
+        1. Banco de Voces (Episodio Latino)
+      </button>
+      <button onclick="cambiarTab('doblar')" id="tabDoblar" class="bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg text-sm font-semibold">
+        2. Doblar Episodio Nuevo
       </button>
     </div>
 
-    <!-- Área de Estudio -->
-    <div id="estudioPanel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <video id="videoPlayer" controls class="w-full rounded-lg bg-black mb-4"></video>
-        <button onclick="exportarFinal()" class="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg">
-          🎬 Renderizar y Descargar MP4 Final
+    <div id="panelBanco" class="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
+      <h2 class="text-lg font-semibold text-indigo-300 mb-3">Extraer Actores desde Episodio en Español Latino</h2>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-6">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nombre de la Serie (ej. Aoashi)</label>
+          <input id="nombreSerie" type="text" placeholder="Aoashi" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Episodio Ya Doblado (Latino)</label>
+          <input id="videoLatino" type="file" accept="video/*" class="text-sm text-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">HuggingFace Token</label>
+          <input id="hfTokenBanco" type="password" placeholder="hf_..." class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
+        </div>
+        <button onclick="crearBanco()" id="btnBanco" class="bg-indigo-600 hover:bg-indigo-500 font-semibold py-2 px-4 rounded-lg">
+          🧬 Extraer Voces Latinas
+        </button>
+      </div>
+      <div id="listaActoresBanco" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </div>
+
+    <div id="panelDoblar" class="hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6 grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Video Original (Japonés)</label>
+          <input id="videoFile" type="file" accept="video/*" class="text-sm text-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Usar Banco de Voces</label>
+          <select id="selectSerie" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm">
+            <option value="">-- Sin banco (Auto) --</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">HuggingFace Token</label>
+          <input id="hfToken" type="password" placeholder="hf_..." class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Idioma Original</label>
+          <select id="idiomaOrigen" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm">
+            <option value="ja">Japonés (Anime)</option>
+            <option value="en">Inglés</option>
+          </select>
+        </div>
+        <button onclick="iniciarProyecto()" id="btnProcesar" class="bg-indigo-600 hover:bg-indigo-500 font-semibold py-2 px-4 rounded-lg">
+          🚀 Analizar y Doblar
         </button>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 max-h-[600px] overflow-y-auto">
-        <h2 class="font-semibold text-lg mb-3 text-slate-300">Guion y Personajes (Editable)</h2>
-        <div id="listaLineas" class="space-y-3"></div>
+      <div id="estudioPanel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <video id="videoPlayer" controls class="w-full rounded-lg bg-black mb-4"></video>
+          <button onclick="exportarFinal()" class="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg">
+            🎬 Renderizar y Descargar MP4 Final
+          </button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 max-h-[600px] overflow-y-auto">
+          <h2 class="font-semibold text-lg mb-3 text-slate-300">Guion y Casting por Personaje</h2>
+          <div id="listaLineas" class="space-y-3"></div>
+        </div>
       </div>
     </div>
   </div>
-
   <script>
-    let proyectoActual = null;
-    let videoFilename = "";
+    let proyectoActual = null, videoFilename = "", bancoActualId = "", bancosDisponibles = [];
+    const headersTunnel = { "Bypass-Tunnel-Reminder": "true" };
+
+    function cambiarTab(tab) {
+      document.getElementById("panelBanco").classList.toggle("hidden", tab !== "banco");
+      document.getElementById("panelDoblar").classList.toggle("hidden", tab !== "doblar");
+      document.getElementById("tabBanco").className = tab === "banco" ? "bg-indigo-600 px-4 py-2 rounded-lg text-sm font-semibold" : "bg-slate-800 px-4 py-2 rounded-lg text-sm font-semibold";
+      document.getElementById("tabDoblar").className = tab === "doblar" ? "bg-indigo-600 px-4 py-2 rounded-lg text-sm font-semibold" : "bg-slate-800 px-4 py-2 rounded-lg text-sm font-semibold";
+    }
+
+    async function cargarBancos() {
+      const api = document.getElementById("apiUrl").value;
+      const res = await fetch(`${api}/api/voice-bank`, { headers: headersTunnel });
+      const data = await res.json();
+      bancosDisponibles = data.bancos || [];
+      const sel = document.getElementById("selectSerie");
+      sel.innerHTML = '<option value="">-- Sin banco (Auto) --</option>';
+      bancosDisponibles.forEach(b => {
+        sel.innerHTML += `<option value="${b.serie_id}">${b.nombre_serie} (${Object.keys(b.personajes).length} voces)</option>`;
+      });
+      alert(`Conectado. ${bancosDisponibles.length} bancos cargados.`);
+    }
+
+    async function crearBanco() {
+      const api = document.getElementById("apiUrl").value;
+      const serie = document.getElementById("nombreSerie").value;
+      const file = document.getElementById("videoLatino").files[0];
+      const hf = document.getElementById("hfTokenBanco").value;
+      if (!serie || !file || !hf) return alert("Completa serie, video latino y token HF.");
+
+      const btn = document.getElementById("btnBanco");
+      btn.disabled = true; btn.innerText = "⏳ Extrayendo voces...";
+      const fd = new FormData();
+      fd.append("video_latino", file); fd.append("nombre_serie", serie); fd.append("hf_token", hf);
+
+      const res = await fetch(`${api}/api/voice-bank/crear`, { method: "POST", headers: headersTunnel, body: fd });
+      const cat = await res.json();
+      bancoActualId = cat.serie_id;
+      renderizarActoresBanco(cat);
+      cargarBancos();
+      btn.disabled = false; btn.innerText = "🧬 Extraer Voces Latinas";
+    }
+
+    function renderizarActoresBanco(cat) {
+      const api = document.getElementById("apiUrl").value;
+      const cont = document.getElementById("listaActoresBanco");
+      cont.innerHTML = "";
+      Object.entries(cat.personajes).forEach(([spk, info]) => {
+        cont.innerHTML += `
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+            <span class="text-xs text-indigo-300 font-bold">${spk}</span>
+            <p class="text-xs text-slate-400 italic my-1">"${info.texto_referencia}"</p>
+            <audio controls src="${api}/bank_files/${cat.serie_id}/${info.archivo_wav}" class="w-full h-8 my-2"></audio>
+            <input id="name_${spk}" value="${info.nombre_personaje}" placeholder="Nombre (ej. Ashito)"
+              class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm" />
+          </div>`;
+      });
+      cont.innerHTML += `<button onclick="guardarNombresBanco()" class="col-span-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded-lg font-semibold">💾 Guardar Nombres</button>`;
+    }
+
+    async function guardarNombresBanco() {
+      const api = document.getElementById("apiUrl").value;
+      const nombres = {};
+      document.querySelectorAll("[id^='name_']").forEach(inp => { nombres[inp.id.replace("name_", "")] = inp.value; });
+      await fetch(`${api}/api/voice-bank/renombrar`, {
+        method: "POST",
+        headers: { ...headersTunnel, "Content-Type": "application/json" },
+        body: JSON.stringify({ serie_id: bancoActualId, nombres })
+      });
+      cargarBancos();
+      alert("¡Personajes guardados en el Banco de Voces!");
+    }
 
     async function iniciarProyecto() {
       const api = document.getElementById("apiUrl").value;
       const fileInput = document.getElementById("videoFile");
       const hfToken = document.getElementById("hfToken").value;
-      if (!fileInput.files[0] || !hfToken) return alert("Sube un video y pon tu token gratuito de HuggingFace.");
+      const serieId = document.getElementById("selectSerie").value;
+      if (!fileInput.files[0] || !hfToken) return alert("Sube un video y pon tu token HF.");
 
       videoFilename = fileInput.files[0].name;
       const btn = document.getElementById("btnProcesar");
-      btn.disabled = true; btn.innerText = "⏳ Procesando en GPU...";
+      btn.disabled = true; btn.innerText = "⏳ Doblando con F5-TTS...";
 
       const formData = new FormData();
       formData.append("video", fileInput.files[0]);
       formData.append("hf_token", hfToken);
+      formData.append("serie_id", serieId);
       formData.append("idioma_origen", document.getElementById("idiomaOrigen").value);
 
-      const res = await fetch(`${api}/api/proyectos/crear`, { method: "POST", body: formData });
+      const res = await fetch(`${api}/api/proyectos/crear`, { method: "POST", headers: headersTunnel, body: formData });
       const data = await res.json();
       proyectoActual = data.proyecto_id;
 
       document.getElementById("estudioPanel").classList.remove("hidden");
       document.getElementById("videoPlayer").src = `${api}${data.video_url}`;
-      renderizarLineas(data.guion);
+      renderizarLineas(data.guion, serieId);
       btn.disabled = false; btn.innerText = "🚀 Analizar y Doblar";
     }
 
-    function renderizarLineas(guion) {
+    function renderizarLineas(guion, serieId) {
       const cont = document.getElementById("listaLineas");
       cont.innerHTML = "";
+      const banco = bancosDisponibles.find(b => b.serie_id === serieId);
+      const opcionesSpk = banco ? Object.entries(banco.personajes) : Object.keys(guion.personajes).map(k => [k, { nombre_personaje: k }]);
+
       guion.lineas.forEach(l => {
+        const optsHtml = opcionesSpk.map(([spk, info]) =>
+          `<option value="${spk}" ${l.personaje === spk ? "selected" : ""}>${info.nombre_personaje} (${spk})</option>`
+        ).join("");
+
         cont.innerHTML += `
           <div class="bg-slate-800/70 p-3 rounded-lg border border-slate-700">
-            <div class="flex justify-between text-xs text-indigo-300 mb-1">
-              <span>👤 ${l.personaje}</span>
+            <div class="flex justify-between items-center text-xs text-indigo-300 mb-1">
+              <select id="spk_${l.id}" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs">${optsHtml}</select>
               <span>⏱️ ${l.inicio}s - ${l.fin}s</span>
             </div>
             <p class="text-xs text-slate-400 mb-1">${l.texto_original}</p>
             <div class="flex gap-2">
               <input id="txt_${l.id}" value="${l.texto_es}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm" />
-              <button onclick="guardarLinea(${l.id}, ${l.inicio}, ${l.fin}, '${l.personaje}')"
+              <button onclick="guardarLinea(${l.id}, ${l.inicio}, ${l.fin})"
                 class="bg-indigo-600 hover:bg-indigo-500 px-3 py-1 rounded text-xs font-medium">Regenerar</button>
             </div>
           </div>`;
       });
     }
 
-    async function guardarLinea(id, ini, fin, pers) {
+    async function guardarLinea(id, ini, fin) {
       const api = document.getElementById("apiUrl").value;
       const texto = document.getElementById(`txt_${id}`).value;
+      const pers = document.getElementById(`spk_${id}`).value;
+      const serieId = document.getElementById("selectSerie").value;
       await fetch(`${api}/api/lineas/actualizar`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ proyecto_id: proyectoActual, linea_id: id, texto_es: texto, inicio: ini, fin: fin, personaje: pers })
+        headers: { ...headersTunnel, "Content-Type": "application/json" },
+        body: JSON.stringify({ proyecto_id: proyectoActual, linea_id: id, texto_es: texto, inicio: ini, fin: fin, personaje: pers, serie_id: serieId })
       });
-      alert(`Línea #${id} regenerada con éxito.`);
+      alert(`Línea #${id} regenerada con voz clonada.`);
     }
 
     async function exportarFinal() {
       const api = document.getElementById("apiUrl").value;
-      const res = await fetch(`${api}/api/proyectos/${proyectoActual}/exportar?video_filename=${videoFilename}`, { method: "POST" });
+      const res = await fetch(`${api}/api/proyectos/${proyectoActual}/exportar?video_filename=${videoFilename}`, { method: "POST", headers: headersTunnel });
       const data = await res.json();
-      window.open(`${api}${data.download_url}`, "_blank");
+      const fRes = await fetch(`${api}${data.download_url}`, { headers: headersTunnel });
+      const blob = await fRes.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${proyectoActual}_doblado_latino.mp4`;
+      a.click();
     }
   </script>
 </body>
