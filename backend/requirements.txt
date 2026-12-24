@@ -1,0 +1,11 @@
+demucs
+whisperx
+faster-whisper
+coqui-tts
+transformers
+sentencepiece
+soundfile
+librosa
+fastapi
+uvicorn
+python-multipart
