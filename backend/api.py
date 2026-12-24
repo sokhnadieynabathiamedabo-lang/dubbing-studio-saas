@@ -32,7 +32,7 @@ class LineaUpdate(BaseModel):
     personaje: str
 
 @app.post("/api/proyectos/crear")
-async def crear_proyecto(
+def crear_proyecto(
     video: UploadFile = File(...),
     hf_token: str = Form(...),
     idioma_origen: str = Form("ja"),
@@ -59,7 +59,7 @@ async def crear_proyecto(
     return {"proyecto_id": proyecto_id, "video_url": f"/files/{proyecto_id}/{video.filename}", "guion": guion}
 
 @app.post("/api/lineas/actualizar")
-async def actualizar_linea(data: LineaUpdate, device: str = "cuda"):
+def actualizar_linea(data: LineaUpdate, device: str = "cuda"):
     proyecto_dir = os.path.join(WORKSPACE_DIR, data.proyecto_id)
     guion_path = os.path.join(proyecto_dir, "guion.json")
     if not os.path.exists(guion_path):
@@ -83,7 +83,7 @@ async def actualizar_linea(data: LineaUpdate, device: str = "cuda"):
     return {"status": "ok", "guion": guion}
 
 @app.post("/api/proyectos/{proyecto_id}/exportar")
-async def exportar_video(proyecto_id: str, video_filename: str):
+def exportar_video(proyecto_id: str, video_filename: str):
     proyecto_dir = os.path.join(WORKSPACE_DIR, proyecto_id)
     guion_path = os.path.join(proyecto_dir, "guion.json")
     video_orig = os.path.join(proyecto_dir, video_filename)
