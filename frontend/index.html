@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dubbing Studio SaaS - Editor Multipista</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-6xl mx-auto">
+    <header class="flex justify-between items-center border-b border-slate-800 pb-4 mb-6">
+      <h1 class="text-2xl font-bold text-indigo-400">🎙️ Dubbing Studio SaaS</h1>
+      <input id="apiUrl" type="text" value="http://localhost:8000" placeholder="URL del Backend GPU (Kaggle/Colab/Ngrok)"
+        class="bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm w-80" />
+    </header>
+
+    <!-- Panel de subida -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Video (MP4/MKV)</label>
+        <input id="videoFile" type="file" accept="video/*" class="text-sm text-slate-300" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">HuggingFace Token (Gratis)</label>
+        <input id="hfToken" type="password" placeholder="hf_xxxxxxxx..." class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Idioma Original</label>
+        <select id="idiomaOrigen" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm">
+          <option value="ja">Japonés (Anime)</option>
+          <option value="en">Inglés</option>
+          <option value="ko">Coreano</option>
+        </select>
+      </div>
+      <button onclick="iniciarProyecto()" id="btnProcesar"
+        class="bg-indigo-600 hover:bg-indigo-500 font-semibold py-2 px-4 rounded-lg transition">
+        🚀 Analizar y Doblar
+      </button>
+    </div>
+
+    <!-- Área de Estudio -->
+    <div id="estudioPanel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <video id="videoPlayer" controls class="w-full rounded-lg bg-black mb-4"></video>
+        <button onclick="exportarFinal()" class="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg">
+          🎬 Renderizar y Descargar MP4 Final
+        </button>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 max-h-[600px] overflow-y-auto">
+        <h2 class="font-semibold text-lg mb-3 text-slate-300">Guion y Personajes (Editable)</h2>
+        <div id="listaLineas" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let proyectoActual = null;
+    let videoFilename = "";
+
+    async function iniciarProyecto() {
+      const api = document.getElementById("apiUrl").value;
+      const fileInput = document.getElementById("videoFile");
+      const hfToken = document.getElementById("hfToken").value;
+      if (!fileInput.files[0] || !hfToken) return alert("Sube un video y pon tu token gratuito de HuggingFace.");
+
+      videoFilename = fileInput.files[0].name;
+      const btn = document.getElementById("btnProcesar");
+      btn.disabled = true; btn.innerText = "⏳ Procesando en GPU...";
+
+      const formData = new FormData();
+      formData.append("video", fileInput.files[0]);
+      formData.append("hf_token", hfToken);
+      formData.append("idioma_origen", document.getElementById("idiomaOrigen").value);
+
+      const res = await fetch(`${api}/api/proyectos/crear`, { method: "POST", body: formData });
+      const data = await res.json();
+      proyectoActual = data.proyecto_id;
+
+      document.getElementById("estudioPanel").classList.remove("hidden");
+      document.getElementById("videoPlayer").src = `${api}${data.video_url}`;
+      renderizarLineas(data.guion);
+      btn.disabled = false; btn.innerText = "🚀 Analizar y Doblar";
+    }
+
+    function renderizarLineas(guion) {
+      const cont = document.getElementById("listaLineas");
+      cont.innerHTML = "";
+      guion.lineas.forEach(l => {
+        cont.innerHTML += `
+          <div class="bg-slate-800/70 p-3 rounded-lg border border-slate-700">
+            <div class="flex justify-between text-xs text-indigo-300 mb-1">
+              <span>👤 ${l.personaje}</span>
+              <span>⏱️ ${l.inicio}s - ${l.fin}s</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-1">${l.texto_original}</p>
+            <div class="flex gap-2">
+              <input id="txt_${l.id}" value="${l.texto_es}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm" />
+              <button onclick="guardarLinea(${l.id}, ${l.inicio}, ${l.fin}, '${l.personaje}')"
+                class="bg-indigo-600 hover:bg-indigo-500 px-3 py-1 rounded text-xs font-medium">Regenerar</button>
+            </div>
+          </div>`;
+      });
+    }
+
+    async function guardarLinea(id, ini, fin, pers) {
+      const api = document.getElementById("apiUrl").value;
+      const texto = document.getElementById(`txt_${id}`).value;
+      await fetch(`${api}/api/lineas/actualizar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proyecto_id: proyectoActual, linea_id: id, texto_es: texto, inicio: ini, fin: fin, personaje: pers })
+      });
+      alert(`Línea #${id} regenerada con éxito.`);
+    }
+
+    async function exportarFinal() {
+      const api = document.getElementById("apiUrl").value;
+      const res = await fetch(`${api}/api/proyectos/${proyectoActual}/exportar?video_filename=${videoFilename}`, { method: "POST" });
+      const data = await res.json();
+      window.open(`${api}${data.download_url}`, "_blank");
+    }
+  </script>
+</body>
+</html>
