@@ -24,7 +24,6 @@ export default function NuevoProyecto({ onClose }: { onClose: () => void }) {
   const [pct, setPct] = useState(0);
   const [error, setError] = useState('');
   const [fase, setFase] = useState(0);
-  const [nuevoId, setNuevoId] = useState('');
 
   const bancoSel = bancos.find((b) => b.id === serieId) ?? null;
 
@@ -63,7 +62,6 @@ export default function NuevoProyecto({ onClose }: { onClose: () => void }) {
         lineas: [],
       };
       setPaso('listo');
-      setNuevoId(p.id);
       agregarProyecto(p);
       return;
     }
@@ -82,7 +80,6 @@ export default function NuevoProyecto({ onClose }: { onClose: () => void }) {
         return fd;
       })(), setPct);
       const proyectoId = (res as { proyecto_id?: string })?.proyecto_id ?? uid('prj');
-      setNuevoId(proyectoId);
       setPaso('procesando');
       setFase(1);
       setPct(0);

@@ -5,7 +5,6 @@ import ReproductorVideo from './ReproductorVideo';
 import PanelActores from './PanelActores';
 import Timeline from './Timeline';
 import GuionBilingue from './GuionBilingue';
-import { uid } from '../../lib/format';
 import { ApiError } from '../../lib/api';
 import { Loader2 } from 'lucide-react';
 
