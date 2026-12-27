@@ -102,6 +102,7 @@ export default function NuevoProyecto({ onClose }: { onClose: () => void }) {
         if (typeof st.progreso === 'number') setPct(st.progreso);
         if (st.estado === 'listo' || (typeof st.progreso === 'number' && st.progreso >= 100)) {
           clearInterval(iv);
+          agregarProyecto(st);
           setPaso('listo');
         }
         if (st.estado === 'error') {

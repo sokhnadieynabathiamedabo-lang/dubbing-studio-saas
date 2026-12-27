@@ -127,6 +127,7 @@ export default function ModuloEstudio() {
       <div className="grid lg:grid-cols-[1.4fr_1fr] gap-3">
         <ReproductorVideo
           videoUrl={p.videoUrl}
+          apiUrl={api?.baseUrl}
           titulo={p.titulo}
           tiempo={tiempo}
           duracion={p.duracion}

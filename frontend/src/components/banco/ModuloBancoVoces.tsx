@@ -1,19 +1,36 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Mic, Plus, Upload, UserPlus, AudioLines, Loader2, CheckCircle2, X, Film, Users } from 'lucide-react';
 import { useStore } from '../../store';
 import type { VoiceBank, VoiceBankVoice } from '../../types';
 import { duracionCorta, iniciales, colorSpeaker, uid } from '../../lib/format';
 import { codigoIdioma } from '../../lib/languages';
+import { apiUrl } from '../../lib/api';
 import LanguageSelect from '../shared/LanguageSelect';
 
 type Vista = 'lista' | 'episodio' | 'manual';
 
-function AudioMiniPlayer({ nombre, duracion }: { nombre: string; duracion: number }) {
+function AudioMiniPlayer({ nombre, duracion, audioUrl }: { nombre: string; duracion: number; audioUrl?: string }) {
   const [sonando, setSonando] = useState(false);
+  const ref = useRef<HTMLAudioElement>(null);
+  const { api } = useStore();
+  const source = audioUrl?.trim() ? apiUrl(api?.baseUrl ?? '', audioUrl) : '';
+  const toggle = () => {
+    const audio = ref.current;
+    if (!audio || !source) {
+      setSonando((s) => !s);
+      return;
+    }
+    if (audio.paused) {
+      audio.play().catch(() => setSonando(false));
+    } else {
+      audio.pause();
+    }
+  };
   return (
     <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2">
+      <audio ref={ref} src={source || undefined} onPlay={() => setSonando(true)} onPause={() => setSonando(false)} onEnded={() => setSonando(false)} />
       <button
-        onClick={() => setSonando((s) => !s)}
+        onClick={toggle}
         className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${sonando ? 'bg-emerald-500 text-zinc-950' : 'bg-slate-800 text-zinc-300 hover:bg-slate-700'}`}
         title="Reproducir muestra de referencia"
       >
@@ -81,7 +98,7 @@ function TarjetaBanco({ banco }: { banco: VoiceBank }) {
                   </p>
                 </div>
               </div>
-              <AudioMiniPlayer nombre={`Muestra limpia — ${v.duracion}s`} duracion={v.duracion} />
+              <AudioMiniPlayer nombre={`Muestra limpia — ${v.duracion}s`} duracion={v.duracion} audioUrl={v.audioUrl} />
               <p className="text-[11px] text-zinc-500 italic bg-slate-950/60 rounded-md px-2.5 py-1.5 border border-slate-800/60 leading-relaxed line-clamp-2">
                 {v.transcripcion}
               </p>
@@ -129,11 +146,16 @@ function CrearDesdeEpisodio({ onCerrar }: { onCerrar: () => void }) {
       fd.append('nombre_serie', nombre.trim());
       fd.append('hf_token', ajustes.hfToken);
       fd.append('idioma_destino', idioma);
-      await api.uploadConProgreso('/api/voice-bank/crear', fd, setPct);
+      const res = await api.uploadConProgreso<{ serie_id: string }>('/api/voice-bank/crear', fd, setPct);
       setEstado('extrayendo');
-      const res = await api.crearBanco(fd).catch(() => null);
-      const serieId = res?.serie_id ?? uid('vb');
-      agregarBanco({ id: serieId, nombre_serie: nombre.trim(), idioma_destino: idioma, creado: new Date().toISOString().slice(0, 10), voces: [] });
+      const banco = (await api.getVoiceBanks()).find((item) => item.id === res.serie_id);
+      agregarBanco(banco ?? {
+        id: res.serie_id,
+        nombre_serie: nombre.trim(),
+        idioma_destino: idioma,
+        creado: new Date().toISOString().slice(0, 10),
+        voces: [],
+      });
       setEstado('listo');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo crear el banco en el servidor.');

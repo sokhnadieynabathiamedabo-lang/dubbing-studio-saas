@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, Pause, Volume2, Mic, MicOff, Sparkles, Video, Languages } from 'lucide-react';
+import { Play, Pause, Volume2, Mic, Sparkles, Languages } from 'lucide-react';
 import { duracionCorta } from '../../lib/format';
+import { apiUrl as resolveApiUrl } from '../../lib/api';
 
 interface Props {
   videoUrl?: string;
+  apiUrl?: string;
   titulo: string;
   tiempo: number;
   duracion: number;
@@ -21,6 +23,7 @@ const VELOCIDADES = [0.5, 0.75, 1, 1.25, 1.5];
 
 export default function ReproductorVideo({
   videoUrl,
+  apiUrl,
   titulo,
   tiempo,
   duracion,
@@ -36,6 +39,7 @@ export default function ReproductorVideo({
   const ref = useRef<HTMLVideoElement>(null);
   const [reproduciendo, setReproduciendo] = useState(false);
   const [vol, setVol] = useState(0.9);
+  const source = videoUrl?.trim() ? resolveApiUrl(apiUrl ?? '', videoUrl) : '';
 
   useEffect(() => {
     const v = ref.current;
@@ -58,21 +62,22 @@ export default function ReproductorVideo({
       v.pause();
       setReproduciendo(false);
     } else {
-      v.play().catch(() => {});
-      setReproduciendo(true);
+      v.play().then(() => setReproduciendo(true)).catch(() => setReproduciendo(false));
     }
   };
 
   return (
     <div className="flex flex-col bg-zinc-950 border border-slate-800 rounded-xl overflow-hidden">
       <div className="relative bg-black aspect-video flex items-center justify-center">
-        {videoUrl ? (
+        {source ? (
           <video
             ref={ref}
-            src={videoUrl}
+            src={source}
             className="w-full h-full object-contain"
             onTimeUpdate={(e) => onTiempo(e.currentTarget.currentTime)}
             onClick={toggle}
+            onEnded={() => setReproduciendo(false)}
+            onError={() => setReproduciendo(false)}
           />
         ) : (
           <div
@@ -86,7 +91,7 @@ export default function ReproductorVideo({
             {!reproduciendo && <p className="mt-1 text-[10px] text-zinc-600">Vista previa simulada — conecta el servidor para el video real</p>}
           </div>
         )}
-        {reproduciendo && videoUrl === undefined && (
+        {reproduciendo && !source && (
           <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2 py-1 rounded bg-black/60 text-[10px] text-emerald-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> {audioDoblado ? 'DOBLADO' : 'ORIGINAL'}
           </div>

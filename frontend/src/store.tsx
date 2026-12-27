@@ -16,8 +16,9 @@ interface Ajustes {
 }
 
 function leerAjustes(): Ajustes {
+  const backendUrl = localStorage.getItem(LS_URL);
   return {
-    backendUrl: localStorage.getItem(LS_URL) ?? '',
+    backendUrl: backendUrl ?? (import.meta.env.DEV ? '' : window.location.origin),
     hfToken: localStorage.getItem(LS_TOKEN) ?? '',
     apiKeys: localStorage.getItem(LS_APIKEYS) ?? '',
   };

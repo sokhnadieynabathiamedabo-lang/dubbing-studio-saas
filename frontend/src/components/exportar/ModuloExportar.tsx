@@ -3,6 +3,7 @@ import { Download, Film, Layers, FileAudio, Loader2, CheckCircle2, AlertTriangle
 import { useStore } from '../../store';
 import type { FormatoExport } from '../../types';
 import { ApiError } from '../../lib/api';
+import { apiUrl as resolveApiUrl } from '../../lib/api';
 
 const FORMATOS: { id: FormatoExport; titulo: string; desc: string; icon: typeof Film; detalle: string[] }[] = [
   {
@@ -29,7 +30,7 @@ const FORMATOS: { id: FormatoExport; titulo: string; desc: string; icon: typeof 
 ];
 
 export default function ModuloExportar() {
-  const { proyectoActivo, api, usandoDemo, ajustes } = useStore();
+  const { proyectoActivo, api, usandoDemo } = useStore();
   const [formato, setFormato] = useState<FormatoExport>('mp4');
   const [dual, setDual] = useState(true);
   const [volMe, setVolMe] = useState(proyectoActivo?.meVol ?? 0.8);
@@ -67,7 +68,7 @@ export default function ModuloExportar() {
         volumen_me: volMe,
         volumen_voces: volVoces,
       });
-      setUrlDescarga(res.url);
+      setUrlDescarga(resolveApiUrl(api.baseUrl, res.url));
       setPct(100);
       setEstado('listo');
     } catch (e) {
@@ -153,7 +154,7 @@ export default function ModuloExportar() {
               {usandoDemo ? 'Exportación de demostración lista.' : '¡Master listo en el servidor GPU!'}
             </div>
             <a
-              href={urlDescarga || '#'}
+              href={urlDescarga || undefined}
               download={`${proyectoActivo.titulo.replace(/[^\w\s-]/g, '').replace(/\s+/g, '_')}.${formato === 'stems' ? 'zip' : formato}`}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium text-white transition-colors shrink-0"
             >
